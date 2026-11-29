@@ -8,6 +8,7 @@ import time
 from email.utils import parsedate_to_datetime
 
 import httpx
+from mcp.server.mcpserver.exceptions import ToolError
 
 from .cache import DiskCache, ttl_for
 
@@ -27,8 +28,12 @@ CONSENT_COOKIES = ("authId", "xAuthId")  # the only cookies kept on disk
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
-class CarbaseError(RuntimeError):
-    """Upstream failure that should be reported to the MCP client."""
+class CarbaseError(ToolError, RuntimeError):
+    """Upstream failure that should be reported to the MCP client.
+
+    A ToolError, because mcp 2.x sends the text of any other exception to the client only as
+    "Error executing tool <name>".
+    """
 
 
 class NotFoundError(CarbaseError):

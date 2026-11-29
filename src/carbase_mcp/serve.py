@@ -67,10 +67,12 @@ def run_http(mcp, args: argparse.Namespace) -> None:  # pragma: no cover - exerc
     import uvicorn
 
     token = http_token()
-    mcp.settings.streamable_http_path = f"/{token}/mcp"
-    mcp.settings.transport_security = security(args.public_host)
-    mcp.settings.max_sessions = MAX_SESSIONS
-    mcp.settings.max_request_body_size = MAX_BODY
+    app = mcp.streamable_http_app(
+        streamable_http_path=f"/{token}/mcp",
+        transport_security=security(args.public_host),
+        max_sessions=MAX_SESSIONS,
+        max_request_body_size=MAX_BODY,
+    )
     shown = f"/{token[:4]}…/mcp" if os.environ.get("CARBASE_MCP_HTTP_TOKEN") else f"/{token}/mcp"
     print(f"carbase-mcp: streamable HTTP on http://127.0.0.1:{args.port}{shown}", file=sys.stderr)
     for host in args.public_host:
@@ -78,6 +80,4 @@ def run_http(mcp, args: argparse.Namespace) -> None:  # pragma: no cover - exerc
     if not os.environ.get("CARBASE_MCP_HTTP_TOKEN"):
         print("carbase-mcp: random path for this run; set CARBASE_MCP_HTTP_TOKEN to keep it", file=sys.stderr)
     # No access log: it would write the secret path of every request to the log.
-    uvicorn.run(
-        mcp.streamable_http_app(), host="127.0.0.1", port=args.port, access_log=False, log_level="warning"
-    )
+    uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, log_level="warning")

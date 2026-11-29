@@ -2,6 +2,15 @@
 
 Alle noemenswaardige wijzigingen. Formaat: [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/), versies volgens [SemVer](https://semver.org/lang/nl/).
 
+## [0.7.0] - 2026-11-29
+
+### Gewijzigd
+- Gemigreerd naar de MCP Python-SDK 2.x (`mcp>=2.3,<3`; was `>=1.20,<2`). `FastMCP` heet nu `MCPServer`; de serverversie gaat via `version=` in plaats van een privé-attribuut, en de HTTP-instellingen (pad, transportbeveiliging, maximaal aantal sessies, maximale body) gaan als argumenten naar `streamable_http_app()`. Tools, schema's en uitvoer zijn ongewijzigd.
+- Foutmeldingen zijn nu `ToolError`s (`InputError` voor ongeldige invoer, `CarbaseError` voor problemen bij Autoweek). In mcp 2.x bereikt de tekst van elke andere exceptie de client niet meer (alleen `Error executing tool <naam>`); zonder deze wijziging waren hints als `use list_brands` verloren gegaan.
+- Afhankelijkheden: mcp 2.x neemt `httpx2`, `mcp-types` en `opentelemetry-api` mee en laat `pydantic-settings` en `python-dotenv` vallen; de SDK leest geen `MCP_*`-omgevingsvariabelen of `.env` meer.
+- `subscriptions/listen` staat uit (`subscriptions=False`). mcp 2.x zet het standaard aan en houdt dan tot 1.024 streams open; deze server heeft geen resources en een vaste toollijst, dus er valt niets te volgen. De capabilities melden daardoor `list_changed: false`.
+- Dependabot stelt major-updates van `mcp` weer voor.
+
 ## [0.6.1] - 2026-11-21
 
 ### Opgelost

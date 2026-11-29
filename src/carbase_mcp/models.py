@@ -1,6 +1,6 @@
-"""Return types of the tools. FastMCP turns these into each tool's outputSchema.
+"""Return types of the tools. The MCP SDK turns these into each tool's outputSchema.
 
-Fields that do not always apply are always present and ``None`` when not applicable: FastMCP
+Fields that do not always apply are always present and ``None`` when not applicable: the SDK
 serialises a missing optional key as ``null``, and MCP clients validate that against the schema.
 """
 

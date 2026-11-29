@@ -368,14 +368,49 @@ async def test_get_fields_keeps_going_past_a_bad_id(fake_get):
         await server.get_fields([2], ["instaphoogte voor"])
 
 
-async def _call(name, args):
-    """Through a real MCP client session: server-side and client-side outputSchema validation."""
-    from mcp.shared.memory import create_connected_server_and_client_session
+async def _raw_call(name, args):
+    """Through a real in-process MCP client: server-side and client-side outputSchema validation."""
+    from mcp import Client
 
-    async with create_connected_server_and_client_session(server.mcp._mcp_server) as client:
-        result = await client.call_tool(name, args)
-    assert not result.isError, result.content[0].text
-    return result.structuredContent
+    async with Client(server.mcp) as client:
+        return await client.call_tool(name, args)
+
+
+async def _call(name, args):
+    result = await _raw_call(name, args)
+    assert not result.is_error, result.content[0].text
+    return result.structured_content
+
+
+@pytest.mark.parametrize(
+    ("name", "args", "message"),
+    [
+        ("search", {"cursor": "x"}, "Invalid cursor 'x'; use next_cursor"),  # InputError
+        ("get_specs", {"version_id": 2}, "No specifications found for version 2"),  # CarbaseError
+    ],
+)
+async def test_error_messages_reach_the_client(fake_get, name, args, message):  # mcp 2.x: only ToolError
+    fake_get[0]["/auto/2/x/"] = "<h1>nothing</h1>"
+    result = await _raw_call(name, args)
+    assert result.is_error and message in result.content[0].text
+
+
+async def test_no_subscription_streams():  # nothing to listen for; the SDK would allow 1,024 open streams
+    from mcp import Client, MCPError
+
+    async with Client(server.mcp) as client:
+        assert not client.server_capabilities.tools.list_changed
+        with pytest.raises(MCPError):
+            async with client.listen(tools_list_changed=True):
+                pass
+
+
+async def test_server_reports_own_version():
+    from mcp import Client
+
+    async with Client(server.mcp) as client:
+        info = client.server_info
+    assert (info.name, info.version) == ("carbase", server.__version__)
 
 
 async def test_optional_output_fields_may_be_absent(fake_get):  # regression 0.5.1/0.5.2
